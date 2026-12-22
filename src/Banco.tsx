@@ -51,7 +51,8 @@ export default function Banco({ bem, aoAssinar, aoFechar }: Props) {
   return (
     <Janela classe="banco-janela" titulo="Banco Amigo do Peito" aoFechar={aoFechar}>
       <p>
-        Que pena ver você assim. A gente empresta! Só precisamos do seu <strong>{bem.nome}</strong>.
+        Que pena ver você assim. A gente empresta! Só precisamos d{bem.posse}{' '}
+        <strong>{bem.nome}</strong>.
       </p>
       <p className="bem">{bem.emoji}</p>
       <p className="avaliacao">

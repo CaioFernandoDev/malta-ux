@@ -3,8 +3,9 @@
   --ouro-escuro: #b8730a;
   --rosa: #ff2e88;
   --menta: #35f2c8;
-  --vinho: #3b0220;
-  --noite: #17000d;
+  --azul: #3d8bff;
+  --azul-medio: #0a2a7a;
+  --noite: #020a24;
   --titulo: 'Impact', 'Haettenschweiler', 'Arial Narrow Bold', sans-serif;
   --texto: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif;
 }
@@ -29,7 +30,7 @@ body::before {
   z-index: -1;
   background:
     repeating-conic-gradient(from 0deg at 50% 30%, #ffffff0a 0deg 6deg, transparent 6deg 12deg),
-    radial-gradient(circle at 50% 30%, #a3064f, var(--vinho) 45%, var(--noite) 90%);
+    radial-gradient(circle at 50% 30%, #1557d6, var(--azul-medio) 45%, var(--noite) 90%);
 }
 
 p,
@@ -70,12 +71,12 @@ button:disabled {
   margin: 1.25rem auto 1rem;
   padding: 1rem 2.5rem;
   text-align: center;
-  background: #d10050;
+  background: #0b3fd1;
   border: 5px solid var(--ouro);
   border-radius: 999px;
   box-shadow:
-    0 0 0 6px #6d0030,
-    0 0 40px var(--rosa);
+    0 0 0 6px #06206e,
+    0 0 40px var(--azul);
 }
 
 .letreiro::before {
@@ -113,7 +114,7 @@ button:disabled {
 .ganhadores p {
   width: max-content;
   padding-left: 100vw;
-  animation: letreiro-corre 32s linear infinite;
+  animation: letreiro-corre 50s linear infinite;
 }
 
 /* Mesa */
@@ -138,11 +139,11 @@ main {
   max-width: 520px;
   max-height: 70vh;
   margin: 0 auto;
-  filter: drop-shadow(0 0 28px #ff2e8899);
+  filter: drop-shadow(0 0 28px #3d8bffb3);
 }
 
 .roleta-aro {
-  fill: #7a3d00;
+  fill: #06206e;
   stroke: var(--ouro);
   stroke-width: 3;
 }
@@ -167,7 +168,7 @@ main {
 }
 
 .casa:nth-child(even) path {
-  fill: #1c1015;
+  fill: #0b3fae;
 }
 
 .casa text,
@@ -325,7 +326,7 @@ form {
 }
 
 .campo input:read-only {
-  background: #ffc4dc;
+  background: #c4dcff;
 }
 
 .fichas {
@@ -350,17 +351,22 @@ form {
   background: linear-gradient(#fff2a8, var(--ouro) 45%, #f0a010);
   border: 2px solid #fff6c4;
   border-radius: 12px;
-  box-shadow: 0 4px 0 var(--ouro-escuro);
+  box-shadow: 0 4px 0 var(--sombra, var(--ouro-escuro));
 }
 
 .ouro:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--ouro-escuro);
+  box-shadow: 0 1px 0 var(--sombra, var(--ouro-escuro));
 }
 
 .maximo {
-  flex: 1;
-  font: 400 1.5rem/1 var(--titulo);
+  --sombra: #7a0039;
+  flex: 0 1 17rem;
+  padding: 0.55rem 1.1rem;
+  font: 400 1.35rem/1 var(--titulo);
+  color: #fff;
+  background: linear-gradient(#ff5fa3, #e0006a 50%, #b00054);
+  border-color: #ffd0e4;
 }
 
 .maximo:not(:disabled),
@@ -371,7 +377,7 @@ form {
 .discreto {
   padding: 0.4rem;
   font-size: 0.8rem;
-  color: #d9a9bd;
+  color: #a9c4f5;
   background: none;
   border: 0;
 }
@@ -411,7 +417,7 @@ footer {
   padding: 1rem;
   font-size: 0.85rem;
   text-align: center;
-  color: #e3b6c8;
+  color: #a9c4f5;
 }
 
 /* Escondida de propósito: é a piada. */
@@ -419,7 +425,7 @@ footer {
   margin-top: 2.5rem;
   padding: 0.6rem;
   font-size: 0.5rem;
-  color: #6b2347;
+  color: #24407f;
   background: none;
   border: 0;
 }
@@ -433,10 +439,10 @@ footer {
   overflow-y: auto;
   color: #fff3d6;
   text-align: center;
-  background: #5c0634;
+  background: #0a2568;
   border: 4px solid var(--ouro);
   border-radius: 18px;
-  box-shadow: 0 0 60px var(--rosa);
+  box-shadow: 0 0 60px var(--azul);
 }
 
 .janela[open] {
@@ -445,7 +451,7 @@ footer {
 }
 
 .janela::backdrop {
-  background: #0d0007d9;
+  background: #020a24d9;
 }
 
 .janela h2 {
@@ -566,12 +572,26 @@ footer {
   --driver-popover-font-family: var(--texto);
   max-width: 340px;
   color: #fff3d6;
-  background: #5c0634;
+  background: #0a2568;
   border: 3px solid var(--ouro);
   border-radius: 14px;
 }
 
+.tutorial .driver-popover-close-btn {
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.6rem;
+  color: var(--ouro);
+}
+
+.tutorial .driver-popover-close-btn:hover {
+  color: #fff;
+}
+
 .tutorial .driver-popover-title {
+  padding-right: 2rem;
   font: 400 1.5rem/1.15 var(--titulo);
   color: var(--ouro);
 }
@@ -582,7 +602,7 @@ footer {
 }
 
 .tutorial .driver-popover-progress-text {
-  color: #e3b6c8;
+  color: #a9c4f5;
 }
 
 .tutorial .driver-popover-footer {
@@ -601,7 +621,7 @@ footer {
 }
 
 .tutorial .driver-popover-prev-btn {
-  color: #e3b6c8;
+  color: #a9c4f5;
   background: none;
 }
 

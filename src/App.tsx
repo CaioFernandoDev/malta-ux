@@ -42,11 +42,15 @@ const FRASES_DE_SORTE = [
 ]
 
 const GANHADORES = [
-  'Cleide, de Osasco, acabou de ganhar a letra Q!',
-  'Seu Nivaldo conquistou o número 7 e chorou!',
-  'Jéssica está a 6 caracteres de cadastrar o Celta!',
-  'Robson apostou o cachorro e NÃO se arrepende!',
-  'Dona Marta já tem 2 letras! Inveja?',
+  'Caio acabou de ganhar a letra Q!',
+  'Wash conquistou o número 7 e chorou!',
+  'Conilho está a 6 caracteres de cadastrar o Celta!',
+  'Denian apostou o cachorro e NÃO se arrepende!',
+  'Bruna já tem 2 letras! Inveja?',
+  'Natane girou tanto que a roleta pediu desculpas!',
+  'Erick apostou tudo no K. Saiu 7!',
+  'Icaro entregou a moto e voltou a pé!',
+  'Yan completou a placa! Era a do vizinho!',
 ]
 
 const MENSAGEM_INICIAL = 'Digite, aposte e gire. Todo mundo ganha!*'
@@ -168,7 +172,7 @@ export default function App() {
       saldo: atual.saldo + bruto - imposto,
       emprestimos: [...atual.emprestimos, { bem, bruto, imposto }],
     }))
-    setMensagem(`O banco agradece pelo seu ${bem.emoji}. Agora vai!`)
+    setMensagem(`O banco agradece pel${bem.posse} ${bem.emoji}. Agora vai!`)
   }
 
   const recomecar = () => {
@@ -184,7 +188,7 @@ export default function App() {
   return (
     <>
       <header className="letreiro">
-        <h1>Cassino da Placa</h1>
+        <h1>Roleta não aprovada</h1>
         <p>Cadastro veicular premiado</p>
       </header>
 

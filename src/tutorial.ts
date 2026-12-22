@@ -3,21 +3,21 @@ import 'driver.js/dist/driver.css'
 
 export function criarTutorial() {
   return driver({
-    allowClose: false,
     overlayClickBehavior: 'none',
     disableActiveInteraction: true,
     showProgress: true,
-    showButtons: ['next', 'previous'],
+    showButtons: ['next', 'previous', 'close'],
+    closeBtnLabel: 'Fechar tutorial',
     progressText: 'Passo {{current}} de {{total}} (ou mais)',
     nextBtnText: 'Tá, e aí?',
     prevBtnText: 'Não entendi',
     doneBtnText: 'Li e aceito os termos*',
     popoverClass: 'tutorial',
-    overlayColor: '#1a0010',
+    overlayColor: '#020a24',
     steps: [
       {
         popover: {
-          title: '🎰 Bem-vindo ao Cassino da Placa!',
+          title: '🎰 Bem-vindo à Roleta não aprovada!',
           description: 'Para cadastrar sua placa, basta digitar. Simples, né?',
         },
       },

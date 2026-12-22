@@ -1,4 +1,4 @@
-# Malta UX: Cassino da Placa
+# Malta UX: Roleta não aprovada
 
 Projeto para o concurso de pior UX. Vite + React + TypeScript.
 

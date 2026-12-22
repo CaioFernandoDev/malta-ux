@@ -59,7 +59,7 @@ export default function Roleta({ rotacao, duracao, destaque }: Props) {
       </g>
       <circle r="24" className="roleta-miolo" />
       <text className="roleta-cifrao" y="1">
-        D$
+        M$
       </text>
       <path d="M-8 -110L8 -110L0 -84Z" className="ponteiro" />
     </svg>

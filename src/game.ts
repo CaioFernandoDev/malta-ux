@@ -16,16 +16,18 @@ const QUASE = 0.5
 
 export interface Bem {
   nome: string
+  /** Encaixa depois de "d" ou "pel": "do seu gato", "pela sua moto". */
+  posse: 'o seu' | 'a sua'
   emoji: string
   valor: number
   avaliacao: string
 }
 
 export const BENS: Bem[] = [
-  { nome: 'gato', emoji: '🐈', valor: 300, avaliacao: 'O gerente está contando os bigodes' },
-  { nome: 'cachorro', emoji: '🐕', valor: 500, avaliacao: 'O gerente está jogando a bolinha' },
-  { nome: 'moto', emoji: '🏍️', valor: 900, avaliacao: 'O gerente foi dar uma voltinha' },
-  { nome: 'casa', emoji: '🏠', valor: 1600, avaliacao: 'O gerente está medindo a sua sala' },
+  { nome: 'gato', posse: 'o seu', emoji: '🐈', valor: 300, avaliacao: 'O gerente está contando os bigodes' },
+  { nome: 'cachorro', posse: 'o seu', emoji: '🐕', valor: 500, avaliacao: 'O gerente está jogando a bolinha' },
+  { nome: 'moto', posse: 'a sua', emoji: '🏍️', valor: 900, avaliacao: 'O gerente foi dar uma voltinha' },
+  { nome: 'casa', posse: 'a sua', emoji: '🏠', valor: 1600, avaliacao: 'O gerente está medindo a sua sala' },
 ]
 
 export interface Sorteio {
@@ -111,6 +113,6 @@ const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const percentual = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 2 })
 
 export const formatarNumero = (valor: number) => inteiro.format(valor)
-export const formatarDinheiro = (valor: number) => `D$ ${inteiro.format(valor)}`
+export const formatarDinheiro = (valor: number) => `M$ ${inteiro.format(valor)}`
 export const formatarChance = (chance: number) =>
   chance >= 0.0001 ? percentual.format(chance) : `1 em ${inteiro.format(1 / chance)}`
