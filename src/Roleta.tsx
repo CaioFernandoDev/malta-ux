@@ -26,42 +26,40 @@ interface Props {
   duracao: number
   /** Casa sob o ponteiro, destacada quando a roda está parada. */
   destaque: { casa: string; acertou: boolean } | null
+  /** Formulário enviado ao clicar no miolo. */
+  formulario: string
+  travada: boolean
 }
 
-export default function Roleta({ rotacao, duracao, destaque }: Props) {
+export default function Roleta({ rotacao, duracao, destaque, formulario, travada }: Props) {
   return (
-    <svg
-      id="roleta"
-      className="roleta"
-      viewBox="-104 -112 208 220"
-      role="img"
-      aria-label="Roleta com 26 letras e 10 números"
-    >
-      <circle r="100" className="roleta-aro" />
-      {Array.from({ length: LAMPADAS }, (_, i) => {
-        const [x, y] = ponto(94, (i * 360) / LAMPADAS)
-        return <circle key={i} cx={x} cy={y} r="2.6" className="lampada" />
-      })}
-      <g
-        className="roleta-roda"
-        style={{ transform: `rotate(${rotacao}deg)`, transitionDuration: `${duracao}ms` }}
-      >
-        {CASAS.map((casa, i) => {
-          const marcada = destaque?.casa === casa
-          const resultado = marcada ? (destaque.acertou ? 'acertou' : 'errou') : ''
-          return (
-            <g key={casa} transform={`rotate(${i * GRAUS})`} className={`casa ${resultado}`}>
-              <path d={fatia} />
-              <text y="-74">{casa}</text>
-            </g>
-          )
+    <div id="roleta" className="roleta">
+      <svg viewBox="-104 -112 208 220" role="img" aria-label="Roleta com 26 letras e 10 números">
+        <circle r="100" className="roleta-aro" />
+        {Array.from({ length: LAMPADAS }, (_, i) => {
+          const [x, y] = ponto(94, (i * 360) / LAMPADAS)
+          return <circle key={i} cx={x} cy={y} r="2.6" className="lampada" />
         })}
-      </g>
-      <circle r="24" className="roleta-miolo" />
-      <text className="roleta-cifrao" y="1">
+        <g
+          className="roleta-roda"
+          style={{ transform: `rotate(${rotacao}deg)`, transitionDuration: `${duracao}ms` }}
+        >
+          {CASAS.map((casa, i) => {
+            const marcada = destaque?.casa === casa
+            const resultado = marcada ? (destaque.acertou ? 'acertou' : 'errou') : ''
+            return (
+              <g key={casa} transform={`rotate(${i * GRAUS})`} className={`casa ${resultado}`}>
+                <path d={fatia} />
+                <text y="-74">{casa}</text>
+              </g>
+            )
+          })}
+        </g>
+        <path d="M-8 -110L8 -110L0 -84Z" className="ponteiro" />
+      </svg>
+      <button className="miolo" form={formulario} disabled={travada} aria-label="Girar a roleta">
         M$
-      </text>
-      <path d="M-8 -110L8 -110L0 -84Z" className="ponteiro" />
-    </svg>
+      </button>
+    </div>
   )
 }

@@ -7,12 +7,14 @@ import {
   BENS,
   calcularImposto,
   chanceTotal,
+  custoTurbo,
   filtrarCaracteres,
   foiQuase,
   formatarChance,
   formatarDinheiro,
   limitesAposta,
   posicaoPedeLetra,
+  PRECO_TURBO,
   SALDO_INICIAL,
   sortear,
   TAMANHO,
@@ -62,6 +64,7 @@ export default function App() {
   const [jogo, setJogo] = useState(JOGO_NOVO)
   const [caracteres, setCaracteres] = useState('')
   const [apostaDigitada, setApostaDigitada] = useState('100')
+  const [turboLigado, setTurboLigado] = useState(false)
   const [mensagem, setMensagem] = useState(MENSAGEM_INICIAL)
   const [girando, setGirando] = useState(false)
   const [roda, setRoda] = useState({ rotacao: 0, duracao: 0 })
@@ -81,8 +84,10 @@ export default function App() {
   const faltam = TAMANHO - placa.length
   const quantidade = caracteres.length
   const placaInteira = quantidade === TAMANHO
-  const limites = limitesAposta(quantidade, saldo)
-  const aposta = placaInteira ? saldo : Number(apostaDigitada)
+  const turbo = custoTurbo(turboLigado, saldo)
+  const disponivel = saldo - turbo
+  const limites = limitesAposta(quantidade, disponivel)
+  const aposta = placaInteira ? disponivel : Number(apostaDigitada)
 
   const proximoBem = BENS[emprestimos.length]
   const quebrado = saldo < APOSTA_MIN
@@ -91,7 +96,7 @@ export default function App() {
 
   const erroAposta = (() => {
     if (quebrado) return 'Sem saldo. O banco está sorrindo para você.'
-    if (limites.min > saldo) return `Você não tem dinheiro para ${quantidade} caracteres de uma vez.`
+    if (limites.min > disponivel) return `Você não tem dinheiro para ${quantidade} caracteres de uma vez.`
     if (!Number.isInteger(aposta) || aposta < limites.min)
       return `Aposta mínima: ${formatarDinheiro(limites.min)}. Não seja pão-duro.`
     if (aposta > limites.max) return `Aposta máxima: ${formatarDinheiro(limites.max)}. Calma.`
@@ -100,6 +105,15 @@ export default function App() {
 
   const ousadia = placaInteira ? 1 : aposta / (APOSTA_MAX * Math.max(1, quantidade))
   const frase = FRASES_DE_SORTE[Math.min(3, Math.max(0, Math.floor(ousadia * 4)))]
+
+  const caberNoSaldo = (sobra: number) => {
+    if (Number(apostaDigitada) > sobra && sobra >= APOSTA_MIN) setApostaDigitada(String(sobra))
+  }
+
+  const alternarTurbo = (ligar: boolean) => {
+    setTurboLigado(ligar)
+    caberNoSaldo(saldo - custoTurbo(ligar, saldo))
+  }
 
   const digitar = (texto: string) => {
     const { aceitos, posicaoRecusada } = filtrarCaracteres(texto, placa.length)
@@ -112,10 +126,15 @@ export default function App() {
 
   const girar = async (evento: FormEvent) => {
     evento.preventDefault()
-    if (travado || erroAposta || quantidade === 0) return
+    if (girando || acabou) return
+    // The wheel's hub stays clickable when the bet isn't ready, so it has to say what is missing.
+    if (erroAposta || quantidade === 0) {
+      setMensagem(erroAposta ?? 'Calma! Digite um caractere antes de girar.')
+      return
+    }
 
     const reduzido = movimentoReduzido()
-    const duracao = reduzido ? 400 : 4000
+    const duracao = (reduzido ? 400 : 4000) * (turbo ? 0.75 : 1)
     const giros = sortear(caracteres, aposta)
     let { rotacao } = roda
 
@@ -139,13 +158,13 @@ export default function App() {
     const ultimo = giros[giros.length - 1]
     const venceu = ultimo.alvo === ultimo.caiu
     const chance = chanceTotal(quantidade, aposta)
-    const novoSaldo = venceu ? saldo : saldo - aposta
+    const novoSaldo = venceu ? disponivel : disponivel - aposta
 
     setJogo((atual) => ({
       ...atual,
       saldo: novoSaldo,
       placa: venceu ? atual.placa + caracteres : atual.placa,
-      rodadas: [...atual.rodadas, { caracteres, aposta, chance, venceu }],
+      rodadas: [...atual.rodadas, { caracteres, aposta, chance, turbo, venceu }],
     }))
 
     if (venceu) {
@@ -156,10 +175,8 @@ export default function App() {
         ? `QUASE! Saiu ${ultimo.caiu}, do ladinho do ${ultimo.alvo}.`
         : `Saiu ${ultimo.caiu}.`
       setMensagem(`${lamento} Sua chance era de ${formatarChance(chance)}.`)
-      if (!placaInteira && aposta > novoSaldo && novoSaldo >= APOSTA_MIN) {
-        setApostaDigitada(String(novoSaldo))
-      }
     }
+    caberNoSaldo(novoSaldo - custoTurbo(turboLigado, novoSaldo))
     // Leaves the last result on screen for a moment before the receipt covers it.
     if (venceu ? quantidade === faltam : novoSaldo < APOSTA_MIN && !proximoBem) await esperar(1800)
     setGirando(false)
@@ -179,6 +196,7 @@ export default function App() {
     setJogo(JOGO_NOVO)
     setCaracteres('')
     setApostaDigitada('100')
+    setTurboLigado(false)
     setDestaque(null)
     setMensagem(MENSAGEM_INICIAL)
   }
@@ -189,7 +207,7 @@ export default function App() {
     <>
       <header className="letreiro">
         <h1>Roleta não aprovada</h1>
-        <p>Cadastro veicular premiado</p>
+        <p>A roleta que growth queria</p>
       </header>
 
       <div className="ganhadores" aria-hidden="true">
@@ -198,7 +216,12 @@ export default function App() {
 
       <main>
         <section className="mesa">
-          <Roleta {...roda} destaque={destaque} />
+          <Roleta
+            {...roda}
+            destaque={destaque}
+            formulario="formulario-aposta"
+            travada={girando || acabou}
+          />
           <p className="mensagem" role="status">
             {mensagem}
           </p>
@@ -240,7 +263,7 @@ export default function App() {
             </div>
           </div>
 
-          <form onSubmit={girar}>
+          <form id="formulario-aposta" noValidate onSubmit={girar}>
             <label id="campo-caracteres" className="campo">
               <span>
                 {faltam > 1 ? `Próximo caractere (ou até ${faltam} de uma vez)` : 'Último caractere!'}
@@ -264,7 +287,7 @@ export default function App() {
                 id="aposta"
                 type="number"
                 step="1"
-                value={placaInteira ? saldo : apostaDigitada}
+                value={placaInteira ? disponivel : apostaDigitada}
                 onChange={(e) => setApostaDigitada(e.target.value)}
                 readOnly={placaInteira}
                 disabled={travado}
@@ -275,7 +298,7 @@ export default function App() {
                   type="button"
                   className="discreto"
                   disabled={travado || placaInteira}
-                  onClick={() => setApostaDigitada(String(Math.min(limites.min, saldo)))}
+                  onClick={() => setApostaDigitada(String(Math.min(limites.min, disponivel)))}
                 >
                   mínimo
                 </button>
@@ -292,6 +315,19 @@ export default function App() {
                 {erroAposta ?? frase}
               </p>
             </div>
+
+            <label className="turbo">
+              <input
+                type="checkbox"
+                checked={turbo > 0}
+                onChange={(e) => alternarTurbo(e.target.checked)}
+                disabled={travado || custoTurbo(true, saldo) === 0}
+              />
+              <span>
+                <strong>⚡ Turbo*</strong> A roleta gira mais rápido!
+              </span>
+              <span className="turbo-preco">+ {formatarDinheiro(PRECO_TURBO)}</span>
+            </label>
 
             <button
               className="ouro girar"

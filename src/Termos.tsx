@@ -5,6 +5,7 @@ import {
   chanceTotal,
   formatarChance,
   formatarDinheiro,
+  PRECO_TURBO,
   TAMANHO,
 } from './game.ts'
 import Janela from './Janela.tsx'
@@ -66,6 +67,11 @@ export default function Termos({ aoFechar }: { aoFechar: () => void }) {
       <h3>4. Do banco</h3>
       <p>
         A oferta sobe se você esperar. O governo fica com 27% de qualquer jeito. O gato não volta.
+      </p>
+      <h3>5. Do Turbo</h3>
+      <p>
+        Custa {formatarDinheiro(PRECO_TURBO)} por rodada e, na verdade, não muda nada. A chance é
+        exatamente a mesma, você só perde mais rápido. Mas a galera gosta de pagar.
       </p>
       <button className="ouro" onClick={aoFechar}>
         Preferia não saber

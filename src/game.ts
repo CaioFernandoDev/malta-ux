@@ -2,6 +2,8 @@ export const SALDO_INICIAL = 1000
 export const APOSTA_MIN = 25
 export const APOSTA_MAX = 500
 export const IMPOSTO = 0.27
+/** Cobrado por rodada. Só acelera a animação, não mexe na chance. */
+export const PRECO_TURBO = 5
 export const MASCARA = 'LLLNLNN'
 export const TAMANHO = MASCARA.length
 
@@ -39,6 +41,7 @@ export interface Rodada {
   caracteres: string
   aposta: number
   chance: number
+  turbo: number
   venceu: boolean
 }
 
@@ -49,6 +52,10 @@ export interface Emprestimo {
 }
 
 export const calcularImposto = (bruto: number) => Math.round(bruto * IMPOSTO)
+
+/** Quanto o Turbo custa na rodada: nada se estiver desligado ou se faltar saldo para a aposta mínima. */
+export const custoTurbo = (ligado: boolean, saldo: number) =>
+  ligado && saldo >= APOSTA_MIN + PRECO_TURBO ? PRECO_TURBO : 0
 
 export function limitesAposta(quantidade: number, saldo: number) {
   if (quantidade === TAMANHO) return { min: saldo, max: saldo }

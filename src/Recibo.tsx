@@ -21,6 +21,7 @@ interface Props {
 export default function Recibo({ placa, rodadas, emprestimos, aoRecomecar }: Props) {
   const venceu = placa.length === TAMANHO
   const perdido = rodadas.reduce((soma, r) => soma + (r.venceu ? 0 : r.aposta), 0)
+  const turbo = rodadas.reduce((soma, r) => soma + r.turbo, 0)
   const imposto = emprestimos.reduce((soma, e) => soma + e.imposto, 0)
   const vezesMegaSena = 1 / chanceTotal(TAMANHO, 0) / COMBINACOES_MEGA_SENA
 
@@ -42,6 +43,12 @@ export default function Recibo({ placa, rodadas, emprestimos, aoRecomecar }: Pro
         <dd>{rodadas.length}</dd>
         <dt>Dinheiro perdido</dt>
         <dd className="perda">{formatarDinheiro(perdido)}</dd>
+        {turbo > 0 && (
+          <>
+            <dt>Turbo (não mudou nada)</dt>
+            <dd className="perda">{formatarDinheiro(turbo)}</dd>
+          </>
+        )}
         <dt>Bens entregues</dt>
         <dd>{emprestimos.map((e) => e.bem.emoji).join(' ') || 'nenhum'}</dd>
         <dt>Imposto pago</dt>
