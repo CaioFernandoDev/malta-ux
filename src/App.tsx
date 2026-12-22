@@ -24,6 +24,14 @@ import {
 } from './game.ts'
 import Recibo from './Recibo.tsx'
 import Roleta, { rotacaoPara } from './Roleta.tsx'
+import {
+  silenciar,
+  tocarAcerto,
+  tocarDerrota,
+  tocarEmprestimo,
+  tocarGiro,
+  tocarVitoria,
+} from './som.ts'
 import Termos from './Termos.tsx'
 import { criarTutorial } from './tutorial.ts'
 
@@ -71,6 +79,7 @@ export default function App() {
   const [destaque, setDestaque] = useState<{ casa: string; acertou: boolean } | null>(null)
   const [bemNoBanco, setBemNoBanco] = useState<Bem | null>(null)
   const [termosAbertos, setTermosAbertos] = useState(false)
+  const [mudo, setMudo] = useState(false)
   const tutorial = useRef<ReturnType<typeof criarTutorial> | null>(null)
 
   useEffect(() => {
@@ -148,10 +157,15 @@ export default function App() {
       setMensagem(
         quantidade === 1 ? `Vem, ${alvo}!` : `Vem, ${alvo}! (${i + 1} de ${quantidade})`,
       )
-      rotacao = rotacaoPara(caiu, rotacao, reduzido ? 0 : 6)
+      const anterior = rotacao
+      rotacao = rotacaoPara(caiu, anterior, reduzido ? 0 : 6)
       setRoda({ rotacao, duracao })
+      tocarGiro(rotacao - anterior, duracao)
       await esperar(duracao + 100)
-      setDestaque({ casa: caiu, acertou: caiu === alvo })
+      const acertou = caiu === alvo
+      setDestaque({ casa: caiu, acertou })
+      if (acertou) tocarAcerto()
+      else tocarDerrota()
       await esperar(900)
     }
 
@@ -159,6 +173,7 @@ export default function App() {
     const venceu = ultimo.alvo === ultimo.caiu
     const chance = chanceTotal(quantidade, aposta)
     const novoSaldo = venceu ? disponivel : disponivel - aposta
+    const completou = venceu && quantidade === faltam
 
     setJogo((atual) => ({
       ...atual,
@@ -170,6 +185,7 @@ export default function App() {
     if (venceu) {
       setMensagem(`SAIU ${caracteres}! A aposta voltou. Bora para o próximo!`)
       setCaracteres('')
+      if (completou) tocarVitoria()
     } else {
       const lamento = foiQuase(ultimo)
         ? `QUASE! Saiu ${ultimo.caiu}, do ladinho do ${ultimo.alvo}.`
@@ -178,18 +194,24 @@ export default function App() {
     }
     caberNoSaldo(novoSaldo - custoTurbo(turboLigado, novoSaldo))
     // Leaves the last result on screen for a moment before the receipt covers it.
-    if (venceu ? quantidade === faltam : novoSaldo < APOSTA_MIN && !proximoBem) await esperar(1800)
+    if (completou || (novoSaldo < APOSTA_MIN && !proximoBem)) await esperar(1800)
     setGirando(false)
   }
 
   const assinar = (bem: Bem, bruto: number) => {
     const imposto = calcularImposto(bruto)
+    tocarEmprestimo()
     setJogo((atual) => ({
       ...atual,
       saldo: atual.saldo + bruto - imposto,
       emprestimos: [...atual.emprestimos, { bem, bruto, imposto }],
     }))
     setMensagem(`O banco agradece pel${bem.posse} ${bem.emoji}. Agora vai!`)
+  }
+
+  const alternarSom = () => {
+    silenciar(!mudo)
+    setMudo(!mudo)
   }
 
   const recomecar = () => {
@@ -236,7 +258,14 @@ export default function App() {
               Saldo <strong>{formatarDinheiro(saldo)}</strong>
             </p>
             <button
-              className="ajuda"
+              className="redondo"
+              aria-label={mudo ? 'Ligar o som' : 'Desligar o som'}
+              onClick={alternarSom}
+            >
+              {mudo ? '🔇' : '🔊'}
+            </button>
+            <button
+              className="redondo"
               aria-label="Rever tutorial"
               disabled={girando}
               onClick={() => tutorial.current?.drive()}

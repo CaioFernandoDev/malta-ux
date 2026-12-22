@@ -3,6 +3,9 @@ import { CASAS } from './game.ts'
 const GRAUS = 360 / CASAS.length
 const LAMPADAS = 24
 
+/** Pontos do cubic-bezier do giro. O som usa os mesmos para os tiques baterem com as casas. */
+export const CURVA = [0.12, 0.7, 0.1, 1] as const
+
 const ponto = (raio: number, graus: number) => {
   const radianos = ((graus - 90) * Math.PI) / 180
   return [raio * Math.cos(radianos), raio * Math.sin(radianos)] as const
@@ -42,7 +45,10 @@ export default function Roleta({ rotacao, duracao, destaque, formulario, travada
         })}
         <g
           className="roleta-roda"
-          style={{ transform: `rotate(${rotacao}deg)`, transitionDuration: `${duracao}ms` }}
+          style={{
+            transform: `rotate(${rotacao}deg)`,
+            transition: `transform ${duracao}ms cubic-bezier(${CURVA})`,
+          }}
         >
           {CASAS.map((casa, i) => {
             const marcada = destaque?.casa === casa
