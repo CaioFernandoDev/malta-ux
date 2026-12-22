@@ -137,7 +137,7 @@ main {
   --largura: 520px;
   position: relative;
   container-type: inline-size;
-  width: min(100%, var(--largura), 70vh * 208 / 220);
+  width: min(100%, var(--largura), 62vh * 208 / 220);
   aspect-ratio: 208 / 220;
   margin: 0 auto;
 }
@@ -234,8 +234,8 @@ main {
 .mensagem {
   display: grid;
   place-items: center;
-  min-height: 4.2rem;
-  margin-top: 0.75rem;
+  min-height: 3.2rem;
+  margin-top: 0.5rem;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--ouro);
@@ -322,6 +322,7 @@ form {
 }
 
 .placa-casas .atual {
+  color: #8f5600;
   background: #ffe9a3;
   border-radius: 6px;
 }
@@ -480,14 +481,23 @@ footer {
   color: #a9c4f5;
 }
 
-/* Escondida de propósito: é a piada. */
-.letra-miuda {
-  margin-top: 2.5rem;
-  padding: 0.6rem;
-  font-size: 0.5rem;
-  color: #24407f;
-  background: none;
-  border: 0;
+.ver-termos {
+  margin-top: 0.25rem;
+  padding: 0.6rem 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #06206e;
+  border: 2px solid var(--azul);
+  border-radius: 999px;
+}
+
+.ver-termos span {
+  font-weight: 400;
+  color: #a9c4f5;
+}
+
+.ver-termos:hover:not(:disabled) {
+  border-color: var(--ouro);
 }
 
 /* Janelas */

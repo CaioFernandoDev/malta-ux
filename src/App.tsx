@@ -225,6 +225,9 @@ export default function App() {
           <p className="mensagem" role="status">
             {mensagem}
           </p>
+          <button className="ver-termos" disabled={girando} onClick={() => setTermosAbertos(true)}>
+            📜 *Termos e chances reais <span>(ninguém lê)</span>
+          </button>
         </section>
 
         <section className="painel">
@@ -359,9 +362,6 @@ export default function App() {
 
       <footer>
         <p>Dinheiro de mentira, vergonha de verdade. Nenhum valor real é apostado aqui.</p>
-        <button className="letra-miuda" disabled={girando} onClick={() => setTermosAbertos(true)}>
-          *termos e probabilidades
-        </button>
       </footer>
 
       {ultimaRodada?.venceu && <Confete key={rodadas.length} />}
