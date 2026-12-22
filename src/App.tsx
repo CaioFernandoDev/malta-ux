@@ -1,26 +1,346 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import Banco from './Banco.tsx'
+import Confete from './Confete.tsx'
+import {
+  APOSTA_MAX,
+  APOSTA_MIN,
+  BENS,
+  calcularImposto,
+  chanceTotal,
+  filtrarCaracteres,
+  foiQuase,
+  formatarChance,
+  formatarDinheiro,
+  limitesAposta,
+  posicaoPedeLetra,
+  SALDO_INICIAL,
+  sortear,
+  TAMANHO,
+  type Bem,
+  type Emprestimo,
+  type Rodada,
+} from './game.ts'
+import Recibo from './Recibo.tsx'
+import Roleta, { rotacaoPara } from './Roleta.tsx'
+import Termos from './Termos.tsx'
+import { criarTutorial } from './tutorial.ts'
+
+interface Jogo {
+  saldo: number
+  placa: string
+  rodadas: Rodada[]
+  emprestimos: Emprestimo[]
+}
+
+const JOGO_NOVO: Jogo = { saldo: SALDO_INICIAL, placa: '', rodadas: [], emprestimos: [] }
+
+const FRASES_DE_SORTE = [
+  'Hoje é seu dia! 🍀',
+  'Tá sentindo? É a sorte! ✨',
+  'Sorte ALTÍSSIMA! 🔥',
+  'IMPOSSÍVEL PERDER! 🚀',
+]
+
+const GANHADORES = [
+  'Cleide, de Osasco, acabou de ganhar a letra Q!',
+  'Seu Nivaldo conquistou o número 7 e chorou!',
+  'Jéssica está a 6 caracteres de cadastrar o Celta!',
+  'Robson apostou o cachorro e NÃO se arrepende!',
+  'Dona Marta já tem 2 letras! Inveja?',
+]
+
+const MENSAGEM_INICIAL = 'Digite, aposte e gire. Todo mundo ganha!*'
+
+const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms))
+const movimentoReduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  const [pos, setPos] = useState({ top: 50, left: 50 })
+  const [jogo, setJogo] = useState(JOGO_NOVO)
+  const [caracteres, setCaracteres] = useState('')
+  const [apostaDigitada, setApostaDigitada] = useState('100')
+  const [mensagem, setMensagem] = useState(MENSAGEM_INICIAL)
+  const [girando, setGirando] = useState(false)
+  const [roda, setRoda] = useState({ rotacao: 0, duracao: 0 })
+  const [destaque, setDestaque] = useState<{ casa: string; acertou: boolean } | null>(null)
+  const [bemNoBanco, setBemNoBanco] = useState<Bem | null>(null)
+  const [termosAbertos, setTermosAbertos] = useState(false)
+  const tutorial = useRef<ReturnType<typeof criarTutorial> | null>(null)
 
-  const flee = () => {
-    setPos({
-      top: 10 + Math.random() * 80,
-      left: 10 + Math.random() * 80,
-    })
+  useEffect(() => {
+    const instancia = criarTutorial()
+    tutorial.current = instancia
+    instancia.drive()
+    return () => instancia.destroy()
+  }, [])
+
+  const { saldo, placa, rodadas, emprestimos } = jogo
+  const faltam = TAMANHO - placa.length
+  const quantidade = caracteres.length
+  const placaInteira = quantidade === TAMANHO
+  const limites = limitesAposta(quantidade, saldo)
+  const aposta = placaInteira ? saldo : Number(apostaDigitada)
+
+  const proximoBem = BENS[emprestimos.length]
+  const quebrado = saldo < APOSTA_MIN
+  const acabou = !girando && !bemNoBanco && (faltam === 0 || (quebrado && !proximoBem))
+  const travado = girando || quebrado || acabou
+
+  const erroAposta = (() => {
+    if (quebrado) return 'Sem saldo. O banco está sorrindo para você.'
+    if (limites.min > saldo) return `Você não tem dinheiro para ${quantidade} caracteres de uma vez.`
+    if (!Number.isInteger(aposta) || aposta < limites.min)
+      return `Aposta mínima: ${formatarDinheiro(limites.min)}. Não seja pão-duro.`
+    if (aposta > limites.max) return `Aposta máxima: ${formatarDinheiro(limites.max)}. Calma.`
+    return null
+  })()
+
+  const ousadia = placaInteira ? 1 : aposta / (APOSTA_MAX * Math.max(1, quantidade))
+  const frase = FRASES_DE_SORTE[Math.min(3, Math.max(0, Math.floor(ousadia * 4)))]
+
+  const digitar = (texto: string) => {
+    const { aceitos, posicaoRecusada } = filtrarCaracteres(texto, placa.length)
+    setCaracteres(aceitos)
+    if (posicaoRecusada !== null) {
+      const tipo = posicaoPedeLetra(posicaoRecusada) ? 'letra' : 'número'
+      setMensagem(`A posição ${posicaoRecusada + 1} só aceita ${tipo}. Está na lei.`)
+    }
   }
 
+  const girar = async (evento: FormEvent) => {
+    evento.preventDefault()
+    if (travado || erroAposta || quantidade === 0) return
+
+    const reduzido = movimentoReduzido()
+    const duracao = reduzido ? 400 : 4000
+    const giros = sortear(caracteres, aposta)
+    let { rotacao } = roda
+
+    setGirando(true)
+    document
+      .getElementById('roleta')
+      ?.scrollIntoView({ block: 'nearest', behavior: reduzido ? 'auto' : 'smooth' })
+
+    for (const [i, { alvo, caiu }] of giros.entries()) {
+      setDestaque(null)
+      setMensagem(
+        quantidade === 1 ? `Vem, ${alvo}!` : `Vem, ${alvo}! (${i + 1} de ${quantidade})`,
+      )
+      rotacao = rotacaoPara(caiu, rotacao, reduzido ? 0 : 6)
+      setRoda({ rotacao, duracao })
+      await esperar(duracao + 100)
+      setDestaque({ casa: caiu, acertou: caiu === alvo })
+      await esperar(900)
+    }
+
+    const ultimo = giros[giros.length - 1]
+    const venceu = ultimo.alvo === ultimo.caiu
+    const chance = chanceTotal(quantidade, aposta)
+    const novoSaldo = venceu ? saldo : saldo - aposta
+
+    setJogo((atual) => ({
+      ...atual,
+      saldo: novoSaldo,
+      placa: venceu ? atual.placa + caracteres : atual.placa,
+      rodadas: [...atual.rodadas, { caracteres, aposta, chance, venceu }],
+    }))
+
+    if (venceu) {
+      setMensagem(`SAIU ${caracteres}! A aposta voltou. Bora para o próximo!`)
+      setCaracteres('')
+    } else {
+      const lamento = foiQuase(ultimo)
+        ? `QUASE! Saiu ${ultimo.caiu}, do ladinho do ${ultimo.alvo}.`
+        : `Saiu ${ultimo.caiu}.`
+      setMensagem(`${lamento} Sua chance era de ${formatarChance(chance)}.`)
+      if (!placaInteira && aposta > novoSaldo && novoSaldo >= APOSTA_MIN) {
+        setApostaDigitada(String(novoSaldo))
+      }
+    }
+    // Leaves the last result on screen for a moment before the receipt covers it.
+    if (venceu ? quantidade === faltam : novoSaldo < APOSTA_MIN && !proximoBem) await esperar(1800)
+    setGirando(false)
+  }
+
+  const assinar = (bem: Bem, bruto: number) => {
+    const imposto = calcularImposto(bruto)
+    setJogo((atual) => ({
+      ...atual,
+      saldo: atual.saldo + bruto - imposto,
+      emprestimos: [...atual.emprestimos, { bem, bruto, imposto }],
+    }))
+    setMensagem(`O banco agradece pelo seu ${bem.emoji}. Agora vai!`)
+  }
+
+  const recomecar = () => {
+    setJogo(JOGO_NOVO)
+    setCaracteres('')
+    setApostaDigitada('100')
+    setDestaque(null)
+    setMensagem(MENSAGEM_INICIAL)
+  }
+
+  const ultimaRodada = rodadas[rodadas.length - 1]
+
   return (
-    <main>
-      <h1>Malta UX</h1>
-      <p>Bem-vindo ao pior site do concurso. Clique no botão para continuar.</p>
-      <button
-        style={{ top: `${pos.top}%`, left: `${pos.left}%` }}
-        onMouseEnter={flee}
-        onClick={() => alert('Como você conseguiu?')}
-      >
-        Continuar
-      </button>
-    </main>
+    <>
+      <header className="letreiro">
+        <h1>Cassino da Placa</h1>
+        <p>Cadastro veicular premiado</p>
+      </header>
+
+      <div className="ganhadores" aria-hidden="true">
+        <p>{GANHADORES.join(' ★ ')}</p>
+      </div>
+
+      <main>
+        <section className="mesa">
+          <Roleta {...roda} destaque={destaque} />
+          <p className="mensagem" role="status">
+            {mensagem}
+          </p>
+        </section>
+
+        <section className="painel">
+          <div className="topo">
+            <p id="saldo" className="saldo">
+              Saldo <strong>{formatarDinheiro(saldo)}</strong>
+            </p>
+            <button
+              className="ajuda"
+              aria-label="Rever tutorial"
+              disabled={girando}
+              onClick={() => tutorial.current?.drive()}
+            >
+              ?
+            </button>
+          </div>
+
+          <div
+            id="placa"
+            className="placa"
+            role="img"
+            aria-label={`Placa: ${placa || 'vazia'}. Faltam ${faltam} caracteres.`}
+          >
+            <div className="placa-faixa">Brasil</div>
+            <div className="placa-casas">
+              {Array.from({ length: TAMANHO }, (_, i) => {
+                const tentativa = caracteres[i - placa.length]
+                const estado =
+                  i < placa.length ? 'ganha' : tentativa ? 'tentativa' : i === placa.length ? 'atual' : ''
+                return (
+                  <span key={i} className={estado}>
+                    {placa[i] ?? tentativa ?? (posicaoPedeLetra(i) ? 'A' : '0')}
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+
+          <form onSubmit={girar}>
+            <label id="campo-caracteres" className="campo">
+              <span>
+                {faltam > 1 ? `Próximo caractere (ou até ${faltam} de uma vez)` : 'Último caractere!'}
+              </span>
+              <input
+                value={caracteres}
+                onChange={(e) => digitar(e.target.value)}
+                placeholder={posicaoPedeLetra(placa.length) ? 'uma letra' : 'um número'}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                disabled={travado}
+              />
+            </label>
+
+            <div id="campo-aposta" className="campo">
+              <label htmlFor="aposta">
+                {placaInteira ? 'Placa inteira? Então é TUDO.' : 'Sua aposta'}
+              </label>
+              <input
+                id="aposta"
+                type="number"
+                step="1"
+                value={placaInteira ? saldo : apostaDigitada}
+                onChange={(e) => setApostaDigitada(e.target.value)}
+                readOnly={placaInteira}
+                disabled={travado}
+                aria-describedby="sorte"
+              />
+              <div className="fichas">
+                <button
+                  type="button"
+                  className="discreto"
+                  disabled={travado || placaInteira}
+                  onClick={() => setApostaDigitada(String(Math.min(limites.min, saldo)))}
+                >
+                  mínimo
+                </button>
+                <button
+                  type="button"
+                  className="ouro maximo"
+                  disabled={travado || placaInteira}
+                  onClick={() => setApostaDigitada(String(limites.max))}
+                >
+                  MÁXIMO!!!
+                </button>
+              </div>
+              <p id="sorte" className={erroAposta ? 'sorte erro' : 'sorte'}>
+                {erroAposta ?? frase}
+              </p>
+            </div>
+
+            <button
+              className="ouro girar"
+              disabled={travado || erroAposta !== null || quantidade === 0}
+            >
+              {girando ? 'Girando...' : placaInteira ? 'Apostar tudo!' : 'Girar!'}
+            </button>
+          </form>
+
+          <aside id="banco" className={quebrado && proximoBem && !girando ? 'banco aberto' : 'banco'}>
+            <div>
+              <h2>🏦 Banco Amigo do Peito</h2>
+              <p>
+                {quebrado
+                  ? 'A gente sabia que você viria.'
+                  : 'Empréstimo só para quem não tem mais nada.'}
+              </p>
+            </div>
+            <button
+              className="ouro"
+              disabled={!quebrado || !proximoBem || girando}
+              onClick={() => setBemNoBanco(proximoBem)}
+            >
+              Pedir ajuda
+            </button>
+          </aside>
+        </section>
+      </main>
+
+      <footer>
+        <p>Dinheiro de mentira, vergonha de verdade. Nenhum valor real é apostado aqui.</p>
+        <button className="letra-miuda" disabled={girando} onClick={() => setTermosAbertos(true)}>
+          *termos e probabilidades
+        </button>
+      </footer>
+
+      {ultimaRodada?.venceu && <Confete key={rodadas.length} />}
+      {termosAbertos && <Termos aoFechar={() => setTermosAbertos(false)} />}
+      {bemNoBanco && (
+        <Banco
+          bem={bemNoBanco}
+          aoAssinar={(bruto) => assinar(bemNoBanco, bruto)}
+          aoFechar={() => setBemNoBanco(null)}
+        />
+      )}
+      {acabou && (
+        <Recibo
+          placa={placa}
+          rodadas={rodadas}
+          emprestimos={emprestimos}
+          aoRecomecar={recomecar}
+        />
+      )}
+    </>
   )
 }
