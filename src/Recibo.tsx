@@ -81,6 +81,7 @@ export default function Recibo({ placa, rodadas, emprestimos, aoRecomecar }: Pro
         {formatarNumero(vezesMegaSena)} vezes mais difícil que ganhar na Mega-Sena com um jogo
         simples.
       </p>
+      {venceu && <p className="renavam">Agora vamos pro RENAVAM?</p>}
       <button className="ouro" onClick={aoRecomecar}>
         {venceu ? 'Cadastrar outro veículo' : 'Recomeçar do zero'}
       </button>
